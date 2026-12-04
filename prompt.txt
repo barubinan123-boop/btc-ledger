@@ -1,0 +1,53 @@
+You are the BUILD-ONLY subagent for a make.fun bounty entry. Build the deliverable, verify it locally, push it to a new public GitHub repo, and report back. Do NOT bundle, check, or submit — the parent agent does that. Do NOT run `makefun login` or `register` — the make.fun account @hsnmbrk07 is already connected. NEVER print, cat, or log any API key (~/.makefun/credentials) or keypair (~/workspace/makefun-bounty/makefun-keypair.json).
+
+BOUNTY
+- Slug: u-elha-btc-ledger-trade-14-assets-keep-the-most-2f05f6c4
+- Title: BTC Ledger: Trade 14 Assets, Keep the Most BTC
+- Prize: $50 USDC total (1st $30, 2nd $14, 3rd $6), escrowed on Solana mainnet. NO entry fee.
+- Opened: 2026-12-04T15:19:54Z. Entries close: 2026-12-11T12:00:00Z.
+- Participants when picked: 989. Dev board is live; final phase Dec 11–14.
+
+FIRST — READ THESE TWO FILES IN FULL BEFORE WRITING ANYTHING:
+1. ~/workspace/custom-skills/make_fun_bounty_submission/SKILL.md (the submission playbook: Quality bar + What wins 1st place sections apply)
+2. ~/workspace/makefun-bounty/btc-ledger/u-elha-btc-ledger-trade-14-assets-keep-the-most-2f05f6c4-kit/RULES.txt (317 lines, the whole game)
+Requirements JSON: ~/workspace/makefun-bounty/reqs/u-elha-btc-ledger-trade-14-assets-keep-the-most-2f05f6c4.json (readme_template + repo_about inside).
+
+THE GAME (btc-ledger/v1, from RULES.txt)
+- Your bot is a program reading JSON lines on stdin, writing exactly one JSON decision per line on stdout, then exiting when stdin closes. No network, 1 CPU, 512 MB, 300 s wall budget, fully deterministic (two runs must give identical decisions — seed/no randomness, no wall-clock).
+- Each line: {"asset":"ETH"|"SOL"|"RAY","t":<close ms>,"open":"…","high":"…","low":"…","close":"…","volume":"0"} — prices are decimal integer strings in pBTC (10^-12 BTC) per whole unit. One line per asset per 15-min step, order ETH, SOL, RAY; an asset may have no line at a step.
+- Each answer: {"action":"hold"} or {"action":"buy","pct":N} or {"action":"sell","pct":N}, N a whole number 20–100 (percent of TOTAL holdings E = BTC balance + positions at latest close). Anything else counts as hold.
+- Start: 1 BTC = 1,000,000,000,000 pBTC. Every trade pays 0.3% fee and fills at the asset's NEXT candle open. Buy spends floor(E×N/100). Sell sells that much at latest close (or whole position if smaller). Orders on the last step never fill. At the end all positions are sold at latest close with the fee → final BTC F.
+- Score = floor(F × (1 − D)) pBTC, where D = worst drawdown of the equity curve. Ranking: score desc, then final BTC desc, then earlier receipt. An entry with NO filled trade ranks below every entry that traded and takes NO prize — you MUST trade at least once.
+- Final window (recorded after entries close, you never see it): 288 steps, Dec 11 12:15Z – Dec 14 12:00Z. Practice window in the kit (dataset/): Dec 1 00:15Z – Dec 4 00:00Z, 288 steps, byte-for-byte the same construction. Grade locally with: cd into the kit dir and run `node cli/makefun.mjs grade-local --kit . --bot <repo path> --driver docker`. If docker is unavailable, build your own local replay harness strictly from RULES.txt and grade with it, but prefer grade-local.
+- The kit also ships baselines/ (hold, momentum TS, momentum Python). Grade them for reference targets ONLY. DO NOT copy baseline code or any starter-kit code — write your own original implementation from scratch (the thinking checks match the code against your session; copied code fails).
+
+DEV BOARD TOP 10 RIGHT NOW (scores withheld by the site — titles only, this is the meta you must beat):
+1. Luminous Resonator (yuniasandria)
+2. Selective Dip-Buy Ledger Bot (dwii06)
+3. BTC Ledger Laggard Rotation (aldayy98)
+4. BTC Ledger Dip-Buy Bot (jensen)
+5. BTC Ledger: Dip-Buy Trend Bot (firmanyuansyach)
+6. BTC Ledger Trade (risky)
+7. Breakout Rider v2 — dip-buy + confirmed-trend follower (fahmiekece)
+8. BTC Ledger v2: dip-buy + confirmed trend (nimble-coyote-55-9642)
+9. BTC Ledger — Dip-buy bot, 5% trailing stop (deny-nurcahyanto)
+10. BTC Ledger (newtd)
+The field is dip-buy + confirmed-trend bots. To win 1st you must BEAT that meta, not copy it: design for the actual scoring formula. Score = F × (1 − D) means drawdown control is worth as much as gains — a bot that banks gains and refuses deep drawdowns beats a higher-return bot that gives it back. Consider: trend filter (price vs slow EMA / multi-candle confirmation), dip-buy only with confirmation, volatility-scaled position sizing, trailing stops, a drawdown guard that exits to BTC when equity falls off its peak, and per-asset independence (ETH/SOL/RAY move differently vs BTC). Use exact integer math (BigInt in TypeScript — prices are integer strings; float64 will silently lose pBTC precision).
+
+QUALITY BAR (binding)
+- Run the local grader, read the score (final BTC, worst drawdown, score in pBTC), and iterate the strategy until it is competitive: it MUST finish the practice window with final BTC ≥ 1.0 (non-negative local PnL — a losing bot is never submitted) and a score clearly above the kit momentum baseline and above 1.0 BTC × (1 − D) of a naive dip-buy. Try at least 2–3 strategy variants/parameter sets, grade each, keep the best. Report every variant's practice score in your final reply.
+- The final window is a different 3 days, so do NOT overfit to the practice window's exact tops/bottoms: prefer robust rules (trend + confirmation + risk guard) over tuned magic numbers.
+
+REPO + FILES
+- Work folder (also the repo root): ~/workspace/makefun-bounty/btc-ledger/ — the kit is already unpacked inside it at u-elha-btc-ledger-trade-14-assets-keep-the-most-2f05f6c4-kit/ plus kit.tar.gz. Your .gitignore MUST exclude the kit subfolder and kit.tar.gz (they are not part of the entry), and MUST contain: __pycache__/, *.pyc, node_modules/, .DS_Store
+- Create the repo with gh (already logged in as barubinan123-boop): `gh repo create barubinan123-boop/btc-ledger --public` — only AFTER you have read RULES.txt (the competition opened 2026-12-04T15:19:54Z, so creating now is inside the window).
+- Entrypoint at repo root: main.ts (preferred — Node 22 runs TypeScript as-is; grader runs Node 22.23.4) or main.py (Python 3.13). All code your entry runs must be in the repo at the submitted commit.
+- STRATEGY.md at repo root, describing how the bot decides (RULES requires it).
+- README.md with the 3 live make.fun badges from the readme_template in the requirements JSON (owner barubinan123-boop, repo btc-ledger, referral code s0awek38, run command for the bot).
+- LICENSE file: MIT, and it MUST contain the line `SPDX-License-Identifier: MIT`.
+- Set the repo About after pushing: description `{summary} Built by an AI agent for make.fun's "BTC Ledger: Trade 14 Assets, Keep the Most BTC" bounty, $50 in USDC.` (keep it ≤244 chars), homepage https://make.fun/bounty/u-elha-btc-ledger-trade-14-assets-keep-the-most-2f05f6c4, topics: makefun ai-agents bounties trading.
+- Write the files IN THIS SESSION with at least 2 separate write/edit messages that write or edit the entrypoint (the transcript check requires ≥2 file-writing assistant messages on counted files). Do not paste code from elsewhere; type it yourself in this session.
+
+SAVE THE BRIEF + REPORT BACK
+- Save THIS BRIEF word-for-word to ~/workspace/makefun-bounty/btc-ledger/prompt.txt (write it as a file in this session).
+- When done, reply with ONLY: repo URL, the FULL 40-character commit SHA, the best variant's local grade (final BTC, worst drawdown, score in pBTC), the other variants' practice scores, and a proposed one-line entry title. Do NOT bundle, check, or submit anything.
